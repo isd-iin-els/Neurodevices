@@ -106,7 +106,9 @@ extern "C" void app_main(void) {
     xTaskCreatePinnedToCore(
         loop,        // Ponteiro para a função do loop
         "LoopTask",           // Nome da task
-        1024,                 // Tamanho da pilha (Stack)
+        8192,                 // Pilha em bytes: no modo portal esta task roda o dnsServer, e
+                              // com 1024 estourava (canary) e reiniciava o ESP. 8192 é o
+                              // padrão da loopTask do Arduino (CONFIG_ARDUINO_LOOP_STACK_SIZE).
         NULL,                 // Parâmetro
         1,                    // Prioridade
         NULL,                 // Handle
