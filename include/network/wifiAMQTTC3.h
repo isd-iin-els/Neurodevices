@@ -49,14 +49,20 @@ void onMqttConnect();
 typedef String (*SDLEventFunction)(const StaticJsonDocument<512> &doc);
 std::map<int,SDLEventFunction> functions;
 std::map<String,String> functionalitiesParameters;
+// op com que cada função foi registrada: é o que o onMqttMessage usa para despachar,
+// então é o único valor correto para anunciar no who_am_i. O "op" dentro das strings
+// de servicesDef.h não bate com ele (ex.: subscribe anunciava 0 e rodava em 1).
+std::map<String,uint16_t> functionalitiesOps;
 
 void addFunctions(String functioname, String parameters, SDLEventFunction function, uint16_t operation) {
     functions[operation] = function;
     functionalitiesParameters[functioname] = parameters;
+    functionalitiesOps[functioname] = operation;
 }
 
 void removeFunctions(String functioname) {
     functionalitiesParameters.erase(functioname);
+    functionalitiesOps.erase(functioname);
 }
 
 String restart(const StaticJsonDocument<sizejson> &doc/*, const uint8_t &operation*/)  {
@@ -91,14 +97,20 @@ String who_am_i(const StaticJsonDocument<sizejson> &doc/*, const uint8_t &operat
 	ss << "\"commands\":[";
 
 	// Monta os comandos
+	bool primeiroComando = true;
 	for (auto iter = functionalitiesParameters.begin(); iter != functionalitiesParameters.end(); ++iter) {
 		StaticJsonDocument<sizejson> doc;
 		DeserializationError error = deserializeJson(doc, functionalitiesParameters[iter->first].c_str());
 
 		if (error) continue; // ignora erro de parsing
 
+		// Vírgula antes de cada item, e não depois: com a vírgula depois, um último
+		// comando pulado pelo `continue` acima deixava "...},]" e o JSON inteiro inválido.
+		if (!primeiroComando) ss << ",";
+		primeiroComando = false;
+
 		ss << "{";
-		ss << "\"op\":" << (int)doc["op"] << ",";
+		ss << "\"op\":" << functionalitiesOps[iter->first] << ",";
 		doc.remove("op");
 
 		String jsonString;
@@ -107,9 +119,6 @@ String who_am_i(const StaticJsonDocument<sizejson> &doc/*, const uint8_t &operat
 		ss << "\"name\":\"" << iter->first.c_str() << "\",";
 		ss << "\"parameters\":" << jsonString.c_str();
 		ss << "}";
-
-		if (std::next(iter) != functionalitiesParameters.end())
-			ss << ",";
 	}
 
 	ss << "]}";
