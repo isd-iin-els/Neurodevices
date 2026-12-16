@@ -33,6 +33,10 @@ bool loadEEPROM(){
         WIFI_SSID = wifiSSID.readString(0);
         WIFI_PASSWORD =  wifiPassword.readString(0);
         devFunction = deviceFunction.readString(0);
+        // O connectToMqtt() usa MQTT_USERNAME/MQTT_PASSWORD; desde o be2186c elas
+        // ficavam vazias e o broker do SynapSys (allow_anonymous false) recusava o ESP.
+        MQTT_USERNAME = login;
+        MQTT_PASSWORD = pass;
         std::stringstream ss;
         ss  << login.c_str()         << "\n" << pass.c_str() <<"\n"
             << MQTT_HOST.c_str()     << "\n" << MQTT_PORT    <<"\n"
